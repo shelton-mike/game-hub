@@ -18,8 +18,9 @@ const LIST := [
 		"blurb": "Bid, name trump and take tricks.",
 		"players": "2 players",
 		"color": Color("#e2b04a"),
-		"net": "",
-		"ready": false,
+		"net": "RookNet",
+		"ready": true,
+		"single": false,   # hands are secret, so no one-phone mode
 	},
 	{
 		"id": "sequence",

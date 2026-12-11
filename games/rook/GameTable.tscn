@@ -1,0 +1,114 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://games/rook/GameTable.gd" id="1_gametable"]
+
+[node name="GameTable" type="Control" unique_id=200288474]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_gametable")
+
+[node name="TopBar" type="HBoxContainer" parent="." unique_id=722628303]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = 110.0
+grow_horizontal = 2
+
+[node name="ScoreLabel" type="Label" parent="TopBar" unique_id=1746413116]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 34
+text = "You: 0  |  Opp: 0  (Goal: 200)"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TrumpLabel" type="Label" parent="TopBar" unique_id=1385104658]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 34
+text = "Trump: TBD  |  Bid: 50"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="OppZone" type="VBoxContainer" parent="." unique_id=381884096]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 20.0
+offset_top = 130.0
+offset_right = -20.0
+offset_bottom = 390.0
+grow_horizontal = 2
+
+[node name="OppBattery" type="HBoxContainer" parent="OppZone" unique_id=1089815470]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="CenterArea" type="VBoxContainer" parent="." unique_id=1556310527]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 30.0
+offset_top = 410.0
+offset_right = -102.0
+offset_bottom = 1180.0
+grow_horizontal = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="StatusLabel" type="Label" parent="CenterArea" unique_id=182387869]
+layout_mode = 2
+theme_override_font_sizes/font_size = 40
+text = "Waiting for game start..."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="TrickBox" type="HBoxContainer" parent="CenterArea" unique_id=1532817834]
+custom_minimum_size = Vector2(0, 260)
+layout_mode = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="ActionPanel" type="VBoxContainer" parent="CenterArea" unique_id=91548161]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="MyZone" type="VBoxContainer" parent="." unique_id=82008750]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = -720.0
+offset_right = -20.0
+offset_bottom = -30.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 24
+alignment = 2
+
+[node name="MyBattery" type="HBoxContainer" parent="MyZone" unique_id=1433375482]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="HandScroll" type="ScrollContainer" parent="MyZone" unique_id=59542076]
+custom_minimum_size = Vector2(1040, 260)
+layout_mode = 2
+vertical_scroll_mode = 0
+
+[node name="MyHand" type="HBoxContainer" parent="MyZone/HandScroll" unique_id=1230063869]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+alignment = 1

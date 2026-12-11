@@ -63,6 +63,7 @@ func _ready() -> void:
 	choices.add_child(quick)
 	var single := HubUI.button("Play on this phone")
 	single.pressed.connect(func(): net.start_single_phone())
+	single.visible = game.get("single", true)
 	choices.add_child(single)
 
 	waiting = VBoxContainer.new()

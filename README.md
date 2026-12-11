@@ -6,7 +6,7 @@ Built with Godot 4.7, plus a [Nakama](https://heroiclabs.com/nakama/) game serve
 | Game | Status |
 |---|---|
 | Pass the Pigs | Online ✓ |
-| Rook Over the Top | Coming next |
+| Rook Over the Top | Online ✓ (two phones only: hands are secret) |
 | Sequence | Coming next |
 
 ## How it fits together
@@ -52,6 +52,16 @@ godot --headless res://tests/E2E.tscn -- --role=guest     # second terminal
 ```
 
 Add `--quick` to both commands to test quick match instead of room codes.
+Add `--server=192.168.0.103` (or any address) to both to test against a server on another machine.
+
+`tests/RookE2E.tscn` does the same for Rook, playing one full round with simple bots (same `--role` and `--server` options).
+`tests/RookShot.tscn` (run with a window, not `--headless`) saves pictures of the Rook table to Godot's user data folder.
+
+## Rook notes
+
+- Rook's table was designed for a 1080×1920 screen while the hub uses 720×1280. The table switches the window to its own size while open and switches back when you leave, so its layout didn't need to change.
+- The table has a **‹ Leave** button (the standalone game had none) that returns to the room screen.
+- The room screen hides **Play on this phone** for games marked `"single": false` in `hub/Games.gd`.
 
 ## Before going public
 
