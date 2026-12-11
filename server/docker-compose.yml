@@ -32,9 +32,11 @@ services:
         --session.token_expiry_sec 7200
         --session.refresh_token_expiry_sec 2592000
         --socket.server_key defaultkey
+        --console.username admin
+        --console.password ${NAKAMA_CONSOLE_PASSWORD:-password}
     ports:
       - "7350:7350"   # game client API + realtime socket (the app connects here)
-      - "7351:7351"   # admin console in your browser: http://localhost:7351  (admin / password)
+      - "7351:7351"   # admin console in your browser: http://localhost:7351  (admin / NAKAMA_CONSOLE_PASSWORD from .env, else "password")
 
 volumes:
   nakama-db:

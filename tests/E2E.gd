@@ -9,7 +9,11 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--role="): role = a.split("=")[1]
 		if a == "--quick": quick = true
-	log_path = "/tmp/hub_%s.log" % role
+		if a.begins_with("--server="):
+			# Test against another machine without touching the app's saved setting.
+			Online.server_host = a.split("=")[1]
+			Online._make_client()
+	log_path = OS.get_user_data_dir().path_join("hub_%s.log" % role)
 	_run()
 
 func say(m: String) -> void:
@@ -36,13 +40,13 @@ func _run() -> void:
 		PigsNet.quick_match()
 	elif role == "host":
 		Online.room_ready.connect(func(code):
-			var f := FileAccess.open("/tmp/hub_code", FileAccess.WRITE); f.store_string(code); f.close())
+			var f := FileAccess.open(OS.get_user_data_dir().path_join("hub_code"), FileAccess.WRITE); f.store_string(code); f.close())
 		PigsNet.host_game()
 	else:
-		await wait_until(func(): return FileAccess.file_exists("/tmp/hub_code"), 20)
+		await wait_until(func(): return FileAccess.file_exists(OS.get_user_data_dir().path_join("hub_code")), 20)
 		var bad: String = await Online.join_room("pigs", "ZZZZ")
 		say("join wrong code -> '%s'" % bad)
-		var code := FileAccess.get_file_as_string("/tmp/hub_code")
+		var code := FileAccess.get_file_as_string(OS.get_user_data_dir().path_join("hub_code"))
 		say("joining code %s" % code)
 		PigsNet.join_game(code)
 	say("match_ready=%s" % await wait_until(func(): return ready[0], 20))
