@@ -62,7 +62,13 @@ var last_event_type: String = "NONE"
 var game_over: bool = false
 var winner_index: int = -1
 var local_pass_and_play: bool = false
+var vs_bot: bool = false      # one phone against the computer (the computer is player 2)
+var bot_hold: bool = false    # set while the hog call window is open, so the computer waits
 var is_host: bool = false
+var _bot_busy: bool = false
+
+var bot_delay := 1.8        # seconds between the computer's throws (the roll animation runs in this time)
+var bot_first_delay := 2.6  # a little longer before its first throw, so you have time for a hog call
 
 # Active Hog Call state for the upcoming throw
 var hog_caller: int = -1 # -1 = none, 0 = P1, 1 = P2
@@ -71,8 +77,20 @@ var hog_call_p2: int = -1
 
 func _ready() -> void:
 	randomize()
+	state_updated.connect(_bot_step)
+
+## True when this phone runs the whole game itself (no network).
+func _local() -> bool:
+	return local_pass_and_play or vs_bot
+
+func player_name(i: int) -> String:
+	if vs_bot:
+		return "You" if i == 0 else "The computer"
+	return "Player %d" % (i + 1)
 
 func get_local_player_index() -> int:
+	if vs_bot:
+		return 0
 	if local_pass_and_play:
 		return current_turn
 	return 0 if PigsNet.is_host else 1
@@ -82,6 +100,8 @@ func is_my_turn() -> bool:
 		return false
 	if local_pass_and_play:
 		return true
+	if vs_bot:
+		return current_turn == 0
 	return get_local_player_index() == current_turn
 
 func can_hog_call() -> bool:
@@ -105,14 +125,16 @@ func format_combo_name(p1: int, p2: int) -> String:
 		return "%s + %s" % [POS_NAMES[p1], POS_NAMES[p2]]
 	return "%s + %s" % [POS_NAMES[p1], POS_NAMES[p2]]
 
-func start_new_match(single_phone: bool = false) -> void:
-	local_pass_and_play = single_phone
+func start_new_match(single_phone: bool = false, vs_computer: bool = false) -> void:
+	local_pass_and_play = single_phone and not vs_computer
+	vs_bot = vs_computer
+	bot_hold = false
 	scores = [0, 0]
 	turn_points = 0
 	current_turn = 0
 	last_pig_1 = PigPos.SIDE_NO_DOT
 	last_pig_2 = PigPos.SIDE_NO_DOT
-	last_roll_title = "Player 1's turn — Roll the pigs!"
+	last_roll_title = "Your turn — Roll the pigs!" if vs_bot else "Player 1's turn — Roll the pigs!"
 	last_roll_delta = 0
 	last_event_type = "NONE"
 	game_over = false
@@ -125,7 +147,7 @@ func request_hog_call(p1: int, p2: int) -> void:
 	if not can_hog_call():
 		return
 	var caller_idx := 1 - current_turn
-	if local_pass_and_play or PigsNet.is_host:
+	if _local() or PigsNet.is_host:
 		submit_hog_call(caller_idx, p1, p2)
 	else:
 		PigsNet.send_action({ "type": "HOG_CALL", "pig1": p1, "pig2": p2 })
@@ -141,7 +163,7 @@ func submit_hog_call(caller_idx: int, p1: int, p2: int) -> void:
 	hog_caller = caller_idx
 	hog_call_p1 = p1
 	hog_call_p2 = p2
-	last_roll_title = "SOOEE! Player %d calls %s!" % [caller_idx + 1, format_combo_name(p1, p2)]
+	last_roll_title = "SOOEE! %s calls %s!" % [player_name(caller_idx), format_combo_name(p1, p2)]
 	last_event_type = "HOG_CALL"
 	_broadcast_state()
 	state_updated.emit()
@@ -149,7 +171,7 @@ func submit_hog_call(caller_idx: int, p1: int, p2: int) -> void:
 func request_roll() -> void:
 	if not is_my_turn():
 		return
-	if local_pass_and_play or PigsNet.is_host:
+	if _local() or PigsNet.is_host:
 		_execute_roll()
 	else:
 		PigsNet.send_action({ "type": "ROLL" })
@@ -157,13 +179,15 @@ func request_roll() -> void:
 func request_pass() -> void:
 	if not is_my_turn() or turn_points <= 0:
 		return
-	if local_pass_and_play or PigsNet.is_host:
+	if _local() or PigsNet.is_host:
 		_execute_pass()
 	else:
 		PigsNet.send_action({ "type": "PASS" })
 
 func request_rematch() -> void:
-	if local_pass_and_play:
+	if vs_bot:
+		start_new_match(false, true)
+	elif local_pass_and_play:
 		start_new_match(true)
 	else:
 		PigsNet.request_rematch()
@@ -276,14 +300,14 @@ func _execute_roll() -> void:
 	if had_call and call_hit and scores[active_caller] >= TARGET_SCORE:
 		game_over = true
 		winner_index = active_caller
-		last_roll_title = "HOG CALL WIN! Player %d reaches %d pts!" % [winner_index + 1, scores[winner_index]]
+		last_roll_title = "HOG CALL WIN! %s reaches %d pts!" % [player_name(winner_index), scores[winner_index]]
 		last_event_type = "WIN"
 	elif scores[current_turn] + turn_points >= TARGET_SCORE:
 		scores[current_turn] += turn_points
 		turn_points = 0
 		game_over = true
 		winner_index = current_turn
-		last_roll_title = "Player %d wins with %d points!" % [winner_index + 1, scores[winner_index]]
+		last_roll_title = "%s wins with %d points!" % [player_name(winner_index), scores[winner_index]]
 		last_event_type = "WIN"
 
 	_broadcast_state()
@@ -299,10 +323,10 @@ func _execute_pass() -> void:
 	if scores[current_turn] >= TARGET_SCORE:
 		game_over = true
 		winner_index = current_turn
-		last_roll_title = "Player %d wins with %d points!" % [winner_index + 1, scores[winner_index]]
+		last_roll_title = "%s wins with %d points!" % [player_name(winner_index), scores[winner_index]]
 		last_event_type = "WIN"
 	else:
-		last_roll_title = "Banked %d pts! Passing pigs to Player %d." % [banked, (1 - current_turn) + 1]
+		last_roll_title = "%s banked %d pts! Passing pigs to %s." % [player_name(current_turn), banked, player_name(1 - current_turn).to_lower() if vs_bot else player_name(1 - current_turn)]
 		last_event_type = "BANK"
 		current_turn = 1 - current_turn
 
@@ -310,7 +334,7 @@ func _execute_pass() -> void:
 	state_updated.emit()
 
 func _broadcast_state() -> void:
-	if local_pass_and_play or not PigsNet.is_host:
+	if _local() or not PigsNet.is_host:
 		return
 	var payload := {
 		"type": "SYNC_STATE",
@@ -346,3 +370,38 @@ func apply_remote_state(data: Dictionary) -> void:
 	hog_call_p1 = int(data.get("hog_call_p1", -1))
 	hog_call_p2 = int(data.get("hog_call_p2", -1))
 	state_updated.emit()
+
+# ------------------------------------------------------------------ computer player
+
+## The computer's turn: wait (so the throw animation and any hog call can
+## happen), then roll or bank.
+func _bot_step() -> void:
+	if not vs_bot or game_over or current_turn != 1 or _bot_busy:
+		return
+	_bot_busy = true
+	await get_tree().create_timer(bot_first_delay if turn_points == 0 else bot_delay).timeout
+	while bot_hold and vs_bot:
+		await get_tree().create_timer(0.25).timeout
+	_bot_busy = false
+	if not vs_bot or game_over or current_turn != 1:
+		return
+	if turn_points > 0 and bot_should_bank(scores[1], scores[0], turn_points):
+		_execute_pass()
+	else:
+		_execute_roll()
+
+## When to stop rolling: bank around 20 points a turn, push harder when behind
+## or when the other player is close to winning, and play safe near the finish.
+static func bot_should_bank(mine: int, theirs: int, pot: int) -> bool:
+	if mine + pot >= TARGET_SCORE:
+		return true
+	var target := 20
+	if theirs >= 80:
+		target = 35          # they're about to win: go for it
+	elif theirs - mine >= 30:
+		target = 28          # well behind: take more risk
+	elif mine - theirs >= 30:
+		target = 15          # well ahead: bank early
+	if mine + pot >= 85:
+		target = mini(target, 10)   # close to 100: small safe steps
+	return pot >= target

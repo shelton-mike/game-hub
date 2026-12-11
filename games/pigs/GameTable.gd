@@ -112,6 +112,8 @@ func _build_ui() -> void:
 
 	hog_call_modal = HogCallModalScript.new()
 	add_child(hog_call_modal)
+	# The computer waits while you pick a hog call.
+	hog_call_modal.visibility_changed.connect(func(): PigsGame.bot_hold = hog_call_modal.visible)
 func _make_score_card(parent: Control, initial_text: String) -> Label:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -229,6 +231,8 @@ func _on_pass_pressed() -> void:
 
 func _on_back_to_lobby_pressed() -> void:
 	PigsGame.local_pass_and_play = false
+	PigsGame.vs_bot = false
+	PigsGame.bot_hold = false
 	if has_node("/root/PigsNet"):
 		PigsNet.cancel_or_leave()
 	get_tree().change_scene_to_file("res://hub/Room.tscn")
@@ -237,12 +241,21 @@ func _refresh_ui() -> void:
 	var local_idx := PigsGame.get_local_player_index()
 	var p1_tag := " (YOU)" if (not PigsGame.local_pass_and_play and local_idx == 0) else ""
 	var p2_tag := " (YOU)" if (not PigsGame.local_pass_and_play and local_idx == 1) else ""
+	var p1_name := "PLAYER 1%s" % p1_tag
+	var p2_name := "PLAYER 2%s" % p2_tag
+	if PigsGame.vs_bot:
+		p1_name = "YOU"
+		p2_name = "COMPUTER"
 
-	p1_score_label.text = "PLAYER 1%s\n%d / %d" % [p1_tag, PigsGame.scores[0], PigsGame.TARGET_SCORE]
-	p2_score_label.text = "PLAYER 2%s\n%d / %d" % [p2_tag, PigsGame.scores[1], PigsGame.TARGET_SCORE]
+	p1_score_label.text = "%s\n%d / %d" % [p1_name, PigsGame.scores[0], PigsGame.TARGET_SCORE]
+	p2_score_label.text = "%s\n%d / %d" % [p2_name, PigsGame.scores[1], PigsGame.TARGET_SCORE]
 
 	var my_turn := PigsGame.is_my_turn()
-	if PigsGame.local_pass_and_play:
+	if PigsGame.game_over:
+		turn_banner_label.text = "GAME OVER"
+	elif PigsGame.vs_bot:
+		turn_banner_label.text = "YOUR TURN!" if my_turn else "THE COMPUTER IS ROLLING..."
+	elif PigsGame.local_pass_and_play:
 		turn_banner_label.text = "PLAYER %d'S TURN" % (PigsGame.current_turn + 1)
 	else:
 		turn_banner_label.text = "YOUR TURN!" if my_turn else "WAITING FOR PLAYER %d..." % (PigsGame.current_turn + 1)
@@ -307,8 +320,7 @@ func _reveal_outcome() -> void:
 
 	game_over_overlay.visible = PigsGame.game_over
 	if PigsGame.game_over:
-		winner_label.text = "PLAYER %d WINS!\nFinal: %d - %d" % [
-			PigsGame.winner_index + 1,
-			PigsGame.scores[0],
-			PigsGame.scores[1]
-		]
+		var who := "PLAYER %d WINS!" % (PigsGame.winner_index + 1)
+		if PigsGame.vs_bot:
+			who = "YOU WIN!" if PigsGame.winner_index == 0 else "THE COMPUTER WINS"
+		winner_label.text = "%s\nFinal: %d - %d" % [who, PigsGame.scores[0], PigsGame.scores[1]]

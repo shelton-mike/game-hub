@@ -5,9 +5,10 @@ Built with Godot 4.7, plus a [Nakama](https://heroiclabs.com/nakama/) game serve
 
 | Game | Status |
 |---|---|
-| Pass the Pigs | Online ✓ |
+| Pass the Pigs | Online ✓, against the computer, or two players on one phone |
 | Rook Over the Top | Online ✓ (two phones only: hands are secret) |
 | Sequence | Online ✓ (two phones only: hands are secret) |
+| Cribbage | Online ✓, or one phone against the computer |
 
 ## How it fits together
 
@@ -59,6 +60,35 @@ Add `--server=192.168.0.103` (or any address) to both to test against a server o
 
 `tests/SequenceE2E.tscn` does the same for Sequence: two copies open the real board screen and take 12 turns each by tapping cards and spaces, then print a fingerprint of the board that must match. `tests/SequenceShot.tscn` (with a window) saves a picture of the board.
 
+`tests/CribRulesTest.tscn` (headless, one copy) checks cribbage scoring on known hands (a 29 hand, flushes, double and triple runs, nobs, pegging) and plays 30 computer-vs-computer games to make sure every game reaches 121.
+`tests/CribE2E.tscn` plays a whole cribbage game between two copies through the server, using the real table and the computer player's choices (same `--role` and `--server` options). It also checks the guest never receives the host's hand or the crib before the show.
+`tests/CribShot.tscn` (with a window) saves pictures of the discard, pegging and show screens.
+
+## Pass the Pigs notes
+
+- **Play the computer:** you are Player 1 and the computer is Player 2. The computer banks at about 20 points a turn. It takes more risk when it's behind or when you're close to 100, and less when it's ahead or near 100 itself (`bot_should_bank` in `games/pigs/GameManager.gd`).
+- The computer never makes hog calls. You can make them on its turn: it waits about 2.6 seconds before its first throw, and doesn't throw while the hog call window is open.
+- `tests/PigsCpuTest.tscn` plays a whole game against the computer on the real table, including one hog call. Run it headless, or with a window to save a picture.
+- The sounds restart the audio player instead of calling `clear_buffer()`, which Godot 4.7 refuses while the player is running.
+
+## Cribbage notes
+
+- Written for the hub (it isn't a port). The files are in `games/cribbage/`:
+  - `CribScore.gd` holds the scoring rules.
+  - `GameManager.gd` (autoload `CribGame`) runs the game.
+  - `CribNet.gd` handles networking.
+  - `CribBot.gd` is the computer player.
+  - `Table.gd` builds the screen.
+  - `CribCard.gd` and `CribBoard.gd` draw the cards and the pegging board in code, so there are no image files.
+- Standard two-player rules, to 121:
+  - Six cards each, two to the crib.
+  - His heels (a jack turned as the starter) scores 2 for the dealer.
+  - Pegging scores 15s, 31s, pairs, runs, go and last card. "Go" is automatic: when you can't play, the game says it for you.
+  - In the show, the non-dealer counts first, then the dealer's hand, then the crib. The first player to reach 121 wins at once, even mid-hand.
+  - A crib flush needs all five cards. There are no skunks or muggins.
+- The host phone runs the rules. The guest's copy of the state has the host's cards and the crib blanked out until the show, so the cards can't be read off the guest phone.
+- **Play the computer** plays against `CribBot`, which picks discards by averaging every possible starter.
+
 ## Sequence notes
 
 - Hand cards are 76×95 (were 54×84, which drew at about 54×68 because the card art is 4:5), so they show about 40% larger. Change `HAND_CARD_SIZE` in `games/sequence/BoardUI.gd` to adjust.
@@ -69,7 +99,7 @@ Add `--server=192.168.0.103` (or any address) to both to test against a server o
 
 - Rook's table was designed for a 1080×1920 screen while the hub uses 720×1280. The table switches the window to its own size while open and switches back when you leave, so its layout didn't need to change.
 - The table has a **‹ Leave** button (the standalone game had none) that returns to the room screen.
-- The room screen hides **Play on this phone** for games marked `"single": false` in `hub/Games.gd`.
+- The room screen shows **Play the computer** for games marked `"computer": true` in `hub/Games.gd` (it calls the net script's `start_vs_computer()`), and hides **Two players, one phone** for games marked `"single": false`.
 
 ## Before going public
 

@@ -28,6 +28,8 @@ SeqAssets="*res://games/sequence/AssetGenerator.gd"
 SeqGame="*res://games/sequence/GameManager.gd"
 SeqNet="*res://games/sequence/SequenceNet.gd"
 SeqFeedback="*res://games/sequence/FeedbackManager.gd"
+CribGame="*res://games/cribbage/GameManager.gd"
+CribNet="*res://games/cribbage/CribNet.gd"
 
 [display]
 

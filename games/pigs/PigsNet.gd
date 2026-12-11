@@ -72,10 +72,16 @@ func start_single_phone() -> void:
 	PigsGame.start_new_match(true)
 	get_tree().change_scene_to_file(TABLE_SCENE)
 
+## One phone against the computer.
+func start_vs_computer() -> void:
+	PigsGame.start_new_match(false, true)
+	get_tree().change_scene_to_file(TABLE_SCENE)
+
 func _reset(host: bool) -> void:
 	is_host = host
 	PigsGame.is_host = host
 	PigsGame.local_pass_and_play = false
+	PigsGame.vs_bot = false
 	is_connected = false
 	match_in_progress = false
 

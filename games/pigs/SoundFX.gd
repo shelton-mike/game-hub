@@ -16,10 +16,17 @@ func _ready() -> void:
 	player.play()
 	playback = player.get_stream_playback()
 
+## Drop whatever is still playing. (Godot 4.7 refuses clear_buffer() while the
+## player is running, so restart the player instead.)
+func _restart() -> void:
+	player.stop()
+	player.play()
+	playback = player.get_stream_playback()
+
 func play_roll() -> void:
 	if not playback:
 		return
-	playback.clear_buffer()
+	_restart()
 	var total_samples := int(SAMPLE_RATE * 0.45)
 	var phase := 0.0
 	for i in range(total_samples):
@@ -45,7 +52,7 @@ func play_bank() -> void:
 func play_pig_out() -> void:
 	if not playback:
 		return
-	playback.clear_buffer()
+	_restart()
 	var duration := 0.42
 	var total_samples := int(SAMPLE_RATE * duration)
 	var phase := 0.0
@@ -66,7 +73,7 @@ func play_win() -> void:
 func _play_arpeggio(notes: Array, note_len: float, volume: float) -> void:
 	if not playback:
 		return
-	playback.clear_buffer()
+	_restart()
 	var samples_per_note := int(SAMPLE_RATE * note_len)
 	for freq in notes:
 		var phase := 0.0
