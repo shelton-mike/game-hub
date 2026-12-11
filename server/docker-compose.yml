@@ -1,0 +1,40 @@
+# Nakama game server + its Postgres database, for testing on your own PC.
+# Needs Docker Desktop. Start:  docker compose up -d     Stop:  docker compose down
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nakama
+      POSTGRES_PASSWORD: localdb
+    volumes:
+      - nakama-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "nakama"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  nakama:
+    image: heroiclabs/nakama:3.30.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint:
+      - "/bin/sh"
+      - "-ecx"
+      - >
+        /nakama/nakama migrate up --database.address postgres:localdb@postgres:5432/nakama &&
+        exec /nakama/nakama --name gamehub1
+        --database.address postgres:localdb@postgres:5432/nakama
+        --logger.level INFO
+        --session.token_expiry_sec 7200
+        --session.refresh_token_expiry_sec 2592000
+        --socket.server_key defaultkey
+    ports:
+      - "7350:7350"   # game client API + realtime socket (the app connects here)
+      - "7351:7351"   # admin console in your browser: http://localhost:7351  (admin / password)
+
+volumes:
+  nakama-db:

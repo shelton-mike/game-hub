@@ -1,0 +1,16 @@
+# Godot 4+ specific ignores
+.godot/
+
+# Android: keep any template edits, skip generated/build output
+/android/build/build/
+/android/build/.gradle/
+/android/build/libs/
+/android/build/src/main/assets/
+
+# Exported builds and signing material
+*.apk
+*.aab
+*.idsig
+*.keystore
+*.jks
+export_credentials.cfg

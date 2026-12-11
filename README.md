@@ -1,0 +1,58 @@
+# Game Hub
+
+One Android app for all of our games, played over the internet with registered players.
+Built with Godot 4.7, plus a [Nakama](https://heroiclabs.com/nakama/) game server for accounts and online matches.
+
+| Game | Status |
+|---|---|
+| Pass the Pigs | Online ✓ |
+| Rook Over the Top | Coming next |
+| Sequence | Coming next |
+
+## How it fits together
+
+```
+Login ──► Pick a game ──► Room screen ──► game table
+                          (start a room / join by code / quick match / one phone)
+```
+
+- `hub/Online.gd` handles the connection to the server: accounts, rooms and sending messages. It offers the same calls the old NearbyBridge plugin did (`sendJson`, `peer_connected`, `payload_received` and so on), so each game's network code barely changes.
+- `hub/Games.gd` is the list of games shown in the picker.
+- `games/<game>/` holds each game's own files. Pass the Pigs lives in `games/pigs/`. Its `PigsNet.gd` is the original `NetworkSync.gd` with only the transport swapped, so the host phone still runs the rules exactly as before.
+- Player accounts are email + password + a player name. Each phone remembers everyone who has signed in on it ("Continue as …") without storing passwords.
+
+## 1. Start the server on your PC (for testing)
+
+1. Install **Docker Desktop** and start it.
+2. In a terminal, from this repo's `server` folder, run `docker compose up -d`.
+3. To check it's running, open http://localhost:7351 for the admin console (log in as `admin` / `password`). You can see the registered players there.
+
+Stop it with `docker compose down`. Your player accounts are kept.
+
+## 2. Run the app
+
+- **On the PC:** open this folder in Godot 4.7 and press Play. The server address `127.0.0.1` works as-is.
+- **On phones:** export with the included Android preset (*Project → Export → Android*). On the sign-in screen, set **Server** to your PC's Wi-Fi address (in PowerShell, run `ipconfig` and use the IPv4 address, for example `192.168.1.50`). The phones need to be on the same Wi-Fi as the PC. If Windows asks whether Docker may accept connections on private networks, allow it.
+
+Playing with people away from home needs the server on a cloud machine. That's a later step.
+
+## Adding a game
+
+1. Copy its files into `games/<id>/`. Rename its `GameManager`/`NetworkSync` autoloads to unique names, e.g. `RookGame`/`RookNet`.
+2. Make its net script look like `games/pigs/PigsNet.gd`: use `Online` instead of the Nearby plugin, and keep its own message handling.
+3. Register both scripts as autoloads in `project.godot` and add an entry to `hub/Games.gd`.
+
+## Tests
+
+`tests/E2E.tscn` plays two headless copies of the app against each other through a server:
+
+```
+godot --headless res://tests/E2E.tscn -- --role=host
+godot --headless res://tests/E2E.tscn -- --role=guest     # second terminal
+```
+
+Add `--quick` to both commands to test quick match instead of room codes.
+
+## Before going public
+
+- Change `defaultkey` in both `server/docker-compose.yml` and `hub/ServerConfig.gd`, change the console password, and serve over HTTPS.
