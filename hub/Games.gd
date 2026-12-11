@@ -28,8 +28,9 @@ const LIST := [
 		"blurb": "Play a card, claim a space, make five in a row.",
 		"players": "2 players",
 		"color": Color("#5fb3e8"),
-		"net": "",
-		"ready": false,
+		"net": "SeqNet",
+		"ready": true,
+		"single": false,   # hands are secret, so no one-phone mode
 	},
 ]
 

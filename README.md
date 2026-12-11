@@ -7,7 +7,7 @@ Built with Godot 4.7, plus a [Nakama](https://heroiclabs.com/nakama/) game serve
 |---|---|
 | Pass the Pigs | Online ✓ |
 | Rook Over the Top | Online ✓ (two phones only: hands are secret) |
-| Sequence | Coming next |
+| Sequence | Online ✓ (two phones only: hands are secret) |
 
 ## How it fits together
 
@@ -56,6 +56,14 @@ Add `--server=192.168.0.103` (or any address) to both to test against a server o
 
 `tests/RookE2E.tscn` does the same for Rook, playing one full round with simple bots (same `--role` and `--server` options).
 `tests/RookShot.tscn` (run with a window, not `--headless`) saves pictures of the Rook table to Godot's user data folder.
+
+`tests/SequenceE2E.tscn` does the same for Sequence: two copies open the real board screen and take 12 turns each by tapping cards and spaces, then print a fingerprint of the board that must match. `tests/SequenceShot.tscn` (with a window) saves a picture of the board.
+
+## Sequence notes
+
+- Hand cards are 76×95 (were 54×84, which drew at about 54×68 because the card art is 4:5), so they show about 40% larger. Change `HAND_CARD_SIZE` in `games/sequence/BoardUI.gd` to adjust.
+- The guest phone keeps the latest board in `SeqGame`, and asks the host for it (`REQUEST_SYNC`) when its board screen opens, so the first deal can't be missed.
+- The board has a **‹ Leave** button in its top bar.
 
 ## Rook notes
 

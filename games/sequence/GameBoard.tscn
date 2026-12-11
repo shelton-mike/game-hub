@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://games/sequence/BoardUI.gd" id="1_boardui"]
+[ext_resource type="Script" path="res://games/sequence/BoardViewport.gd" id="2_viewport"]
+
+[node name="GameBoard" type="Control" unique_id=355479208]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_vertical = 3
+script = ExtResource("1_boardui")
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1079141973]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 16
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=1740412351]
+layout_mode = 2
+
+[node name="TopBar" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=788604937]
+layout_mode = 2
+
+[node name="TurnLabel" type="Label" parent="MarginContainer/VBoxContainer/TopBar" unique_id=982648219]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "YOUR TURN"
+
+[node name="ScoreLabel" type="Label" parent="MarginContainer/VBoxContainer/TopBar" unique_id=1302345322]
+layout_mode = 2
+text = "P1: 0  |  P2: 0"
+
+[node name="BoardViewport" type="Control" parent="MarginContainer/VBoxContainer" unique_id=1587559971]
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+script = ExtResource("2_viewport")
+
+[node name="BoardGrid" type="GridContainer" parent="MarginContainer/VBoxContainer/BoardViewport" unique_id=332079360]
+layout_mode = 0
+columns = 10
+
+[node name="StatusLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=72442775]
+layout_mode = 2
+text = "Waiting..."
+horizontal_alignment = 1
+
+[node name="SwapButton" type="Button" parent="MarginContainer/VBoxContainer" unique_id=387889583]
+visible = false
+layout_mode = 2
+text = "Swap Dead Card"
+
+[node name="HandContainer" type="HBoxContainer" parent="MarginContainer/VBoxContainer" unique_id=803004386]
+custom_minimum_size = Vector2(0, 105)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="ReconnectOverlay" type="PanelContainer" parent="." unique_id=1216048062]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CenterContainer" type="CenterContainer" parent="ReconnectOverlay" unique_id=1649365380]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="ReconnectOverlay/CenterContainer" unique_id=1674343869]
+layout_mode = 2
+
+[node name="ReconnectLabel" type="Label" parent="ReconnectOverlay/CenterContainer/VBoxContainer" unique_id=1500437087]
+layout_mode = 2
+text = "Reconnecting..."
+horizontal_alignment = 1
+
+[node name="LeaveButton" type="Button" parent="ReconnectOverlay/CenterContainer/VBoxContainer" unique_id=2097054955]
+layout_mode = 2
+text = "Leave Match"

@@ -24,6 +24,10 @@ PigsGame="*res://games/pigs/GameManager.gd"
 PigsNet="*res://games/pigs/PigsNet.gd"
 RookGame="*res://games/rook/GameManager.gd"
 RookNet="*res://games/rook/RookNet.gd"
+SeqAssets="*res://games/sequence/AssetGenerator.gd"
+SeqGame="*res://games/sequence/GameManager.gd"
+SeqNet="*res://games/sequence/SequenceNet.gd"
+SeqFeedback="*res://games/sequence/FeedbackManager.gd"
 
 [display]
 
