@@ -102,7 +102,8 @@ Add `--server=192.168.0.103` (or any address) to both to test against a server o
 ## Rook notes
 
 - Rook's table was designed for a 1080×1920 screen while the hub uses 720×1280. The table switches the window to its own size while open and switches back when you leave, so its layout didn't need to change.
-- The table has a **‹ Leave** button (the standalone game had none) that returns to the room screen.
+- The top of the table has **‹ Leave** (the standalone game had none) and a strip showing the bid, the trump colour and the goal. Below that is a panel for each player with their name, score and status: "Your bid", "Bidding...", "Bid 70", "25 this round". Your panel is on the left, and the player whose move it is gets a gold outline. Messages, trick labels and the round summary use names instead of "Opponent". The background, buttons and centre panel match the hub's look.
+- The cards' coloured band, number and points now stretch with the card. They used fixed sizes, so in the trick area they sat short and off-centre.
 - The room screen shows **Play the computer** for games marked `"computer": true` in `hub/Games.gd` (it calls the net script's `start_vs_computer()`), and hides **Two players, one phone** for games marked `"single": false`.
 
 ## Before going public

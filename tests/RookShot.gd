@@ -6,6 +6,7 @@ func _ready() -> void:
 	var out := OS.get_user_data_dir()
 	RookNet.is_host = true
 	RookGame.is_host = true
+	RookNet.names = ["Alex", "Samantha Longname"]
 	RookGame.start_new_round()
 	var table: Node = load("res://games/rook/GameTable.tscn").instantiate()
 	add_child(table)
@@ -16,8 +17,14 @@ func _ready() -> void:
 	RookGame.current_phase = RookGame.Phase.PLAYING
 	RookGame.turn_peer = 0
 	RookGame.current_trick = [{"peer": 1, "card": {"suit": "GREEN", "rank": 10, "id": "GREEN_10"}, "source": "hand", "slot": 0}]
+	RookGame.round_points = [25, 10]
 	RookGame.state_updated.emit()
 	await _snap(out.path_join("rook_playing.png"))
+	RookGame.current_phase = RookGame.Phase.ROUND_OVER
+	RookGame.current_trick = []
+	RookGame.last_round_summary = {"bidder": 1, "bid": 70, "round_pts": [65, 35], "made": false}
+	RookGame.state_updated.emit()
+	await _snap(out.path_join("rook_round_over.png"))
 	table.queue_free()
 	await get_tree().process_frame
 	Hub.current_game = Games.find("rook")

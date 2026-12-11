@@ -14,6 +14,12 @@ var nearby: Object = null
 var is_host := false
 var is_connected := false
 var match_in_progress := false
+var names: Array = ["", ""]   # [host, guest]
+
+## The name to show for player p (0 = host, 1 = guest).
+func player_name(p: int) -> String:
+	var n: String = names[p] if p >= 0 and p < names.size() else ""
+	return n if n != "" else "Player %d" % (p + 1)
 
 func _ready() -> void:
 	nearby = Online
@@ -74,6 +80,7 @@ func start_single_phone() -> void:
 	emit_signal("connection_status_changed", "Rook needs two phones.", false)
 
 func _reset(host: bool) -> void:
+	names = [Online.username(), ""] if host else ["", Online.username()]
 	is_host = host
 	RookGame.is_host = host
 	is_connected = false
@@ -102,9 +109,10 @@ func cancel_or_leave() -> void:
 		nearby.stopAll()
 	emit_signal("connection_status_changed", "Disconnected.", false)
 
-func _on_peer_connected(_endpoint_id: String, _status: String) -> void:
+func _on_peer_connected(_endpoint_id: String, peer_name: String) -> void:
 	# Quick match decides the host only once the match is found.
 	is_host = Online.is_host
+	names = [Online.username(), peer_name] if is_host else [peer_name, Online.username()]
 	RookGame.is_host = is_host
 	is_connected = true
 	emit_signal("connection_status_changed", "Connected!", true)
@@ -132,9 +140,9 @@ func _on_peer_disconnected(_endpoint_id: String) -> void:
 	is_connected = false
 	if match_in_progress:
 		if is_host:
-			emit_signal("connection_status_changed", "Player 2 disconnected. Waiting to reconnect...", false)
+			emit_signal("connection_status_changed", "%s left. Waiting for them to come back..." % player_name(1), false)
 		else:
-			emit_signal("connection_status_changed", "Lost connection to Host. Waiting for them to come back...", false)
+			emit_signal("connection_status_changed", "Lost connection to %s. Waiting for them to come back..." % player_name(0), false)
 	else:
 		emit_signal("connection_status_changed", "Peer disconnected.", false)
 

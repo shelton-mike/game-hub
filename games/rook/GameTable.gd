@@ -16,6 +16,9 @@ var sfx: Node = preload("res://games/rook/SoundSynth.gd").new()
 @onready var trick_box: HBoxContainer = $CenterArea/TrickBox
 @onready var action_panel: VBoxContainer = $CenterArea/ActionPanel
 
+var info_label: Label            # "Bid 70 · Trump RED" in the top bar
+var player_panels := {}          # player index -> {style, name, sub, score}
+
 var selected_nest_ids: Array[String] = []
 var hand_grid: GridContainer = null
 var trick_overlay_box: HBoxContainer = null
@@ -31,7 +34,7 @@ func _exit_tree() -> void:
 
 func _ready() -> void:
 	add_child(sfx)
-	_add_leave_button()
+	_build_header()
 	var overlay := CanvasLayer.new()
 	overlay.layer = 10
 	add_child(overlay)
@@ -41,8 +44,14 @@ func _ready() -> void:
 	var box_h := 500.0
 	var box_pos := Vector2(20.0, (vp_size.y - box_h) * 0.42)
 	
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.09, 0.13, 0.90)
+	var bg := Panel.new()
+	var bgs := StyleBoxFlat.new()
+	bgs.bg_color = Color(HubUI.PANEL, 0.96)
+	bgs.set_corner_radius_all(30)
+	bgs.border_color = HubUI.PANEL.lightened(0.12)
+	bgs.set_border_width_all(3)
+	bg.add_theme_stylebox_override("panel", bgs)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg.position = box_pos
 	bg.size = Vector2(box_w, box_h)
 	overlay.add_child(bg)
@@ -94,14 +103,129 @@ func _ready() -> void:
 	RookGame.play_sfx.connect(_on_play_sfx)
 	call_deferred("_refresh_ui")
 
-func _add_leave_button() -> void:
-	var leave := Button.new()
-	leave.text = "‹ Leave"
-	leave.custom_minimum_size = Vector2(170, 80)
-	leave.add_theme_font_size_override("font_size", 30)
+## Hub-style top area, sized for the 1080-wide design screen: a row with Leave
+## and the bid / trump, then one panel per player (name, score, whose turn).
+func _build_header() -> void:
+	var bg := ColorRect.new()
+	bg.color = HubUI.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
+	move_child(bg, 0)
+
+	var top: HBoxContainer = $TopBar
+	score_label.visible = false
+	trump_label.visible = false
+	top.add_theme_constant_override("separation", 18)
+	var leave := HubUI.button("‹ Leave", false, 90)
+	leave.custom_minimum_size.x = 220
+	leave.add_theme_font_size_override("font_size", 40)
 	leave.pressed.connect(_on_leave_pressed)
-	$TopBar.add_child(leave)
-	$TopBar.move_child(leave, 0)
+	top.add_child(leave)
+	var info := PanelContainer.new()
+	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var ist := HubUI._box(HubUI.PANEL, 22)
+	info.add_theme_stylebox_override("panel", ist)
+	top.add_child(info)
+	info_label = HubUI.label("", 38, HubUI.INK)
+	info_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	info_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	info_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	info.add_child(info_label)
+
+	var players := HBoxContainer.new()
+	players.add_theme_constant_override("separation", 18)
+	players.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	players.offset_left = 20
+	players.offset_right = -20
+	players.offset_top = 128
+	players.offset_bottom = 250
+	add_child(players)
+	var me := _my_peer()
+	for p in [me, 1 - me]:
+		players.add_child(_player_panel(p))
+	# Opponent's battery goes under the panels.
+	$OppZone.offset_top = 272
+	$OppZone.offset_bottom = 520
+
+func _player_panel(p: int) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var st := StyleBoxFlat.new()
+	st.bg_color = HubUI.PANEL
+	st.set_corner_radius_all(24)
+	st.set_border_width_all(5)
+	st.border_color = HubUI.PANEL
+	st.content_margin_left = 26
+	st.content_margin_right = 26
+	st.content_margin_top = 12
+	st.content_margin_bottom = 12
+	panel.add_theme_stylebox_override("panel", st)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	panel.add_child(row)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 0)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(col)
+	var nm := HubUI.label("", 38, HubUI.INK)
+	nm.autowrap_mode = TextServer.AUTOWRAP_OFF
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nm.clip_text = true
+	nm.custom_minimum_size.x = 80
+	col.add_child(nm)
+	var sub := HubUI.label("", 30, HubUI.MUTED)
+	sub.autowrap_mode = TextServer.AUTOWRAP_OFF
+	col.add_child(sub)
+	var score := HubUI.label("", 56, HubUI.INK)
+	score.autowrap_mode = TextServer.AUTOWRAP_OFF
+	score.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	row.add_child(score)
+	player_panels[p] = {"style": st, "name": nm, "sub": sub, "score": score}
+	return panel
+
+## Whose move it is right now (-1 if nobody's).
+func _active_peer() -> int:
+	match RookGame.current_phase:
+		RookGame.Phase.BIDDING, RookGame.Phase.PLAYING:
+			return RookGame.turn_peer
+		RookGame.Phase.NEST_EXCHANGE, RookGame.Phase.TRUMP_SELECT:
+			return RookGame.high_bidder
+	return -1
+
+func _update_header() -> void:
+	var me := _my_peer()
+	var bid: int = RookGame.high_bid
+	var trump: String = RookGame.trump_suit
+	var parts: Array = []
+	parts.append("Bid %d" % bid if RookGame.high_bidder >= 0 else "No bid yet")
+	parts.append("Trump %s" % trump.capitalize() if trump != "" else "Trump not set")
+	parts.append("To 200")
+	info_label.text = "   ·   ".join(parts)
+	info_label.add_theme_color_override("font_color", _suit_color(trump).lightened(0.35) if trump != "" else HubUI.INK)
+	var active := _active_peer()
+	for p in player_panels:
+		var pp: Dictionary = player_panels[p]
+		var mine: bool = p == me
+		pp.name.text = "%s (you)" % RookNet.player_name(p) if mine else RookNet.player_name(p)
+		pp.score.text = str(RookGame.scores[p])
+		var line := ""
+		if p == active:
+			match RookGame.current_phase:
+				RookGame.Phase.BIDDING: line = "Your bid" if mine else "Bidding..."
+				RookGame.Phase.NEST_EXCHANGE: line = "Your nest" if mine else "Using the nest..."
+				RookGame.Phase.TRUMP_SELECT: line = "Pick trump" if mine else "Picking trump..."
+				_: line = "Your turn" if mine else "Their turn"
+		elif RookGame.high_bidder == p and RookGame.current_phase != RookGame.Phase.BIDDING:
+			line = "Bid %d" % bid
+		elif RookGame.current_phase == RookGame.Phase.PLAYING or RookGame.current_phase == RookGame.Phase.ROUND_OVER:
+			line = "%d this round" % RookGame.round_points[p]
+		else:
+			line = "Waiting"
+		pp.sub.text = line
+		pp.sub.add_theme_color_override("font_color", HubUI.ACCENT if p == active else HubUI.MUTED)
+		pp.style.border_color = HubUI.ACCENT if p == active else HubUI.PANEL
 
 func _on_leave_pressed() -> void:
 	RookNet.cancel_or_leave()
@@ -114,11 +238,7 @@ func _refresh_ui() -> void:
 	var me: int = _my_peer()
 	var opp: int = 1 - me
 	
-	score_label.text = "You: %d  |  Opp: %d  (Goal: 200)" % [RookGame.scores[me], RookGame.scores[opp]]
-	trump_label.text = "Trump: %s  |  Bid: %d" % [
-		RookGame.trump_suit if RookGame.trump_suit != "" else "TBD",
-		max(50, RookGame.high_bid)
-	]
+	_update_header()
 	
 	if RookGame.batteries.size() == 2 and RookGame.batteries[me].size() == 5:
 		_render_battery(opp_battery_box, RookGame.batteries[opp], false)
@@ -151,6 +271,7 @@ func _render_battery(container: HBoxContainer, battery_slots: Array, interactive
 			empty_btn.text = "EMPTY"
 			empty_btn.add_theme_font_size_override("font_size", 26)
 			empty_btn.disabled = true
+			_style_button(empty_btn, HubUI.PANEL.lightened(0.15), HubUI.INK)
 			container.add_child(empty_btn)
 
 func _render_hand(hand_cards: Array) -> void:
@@ -192,7 +313,8 @@ func _render_trick() -> void:
 		
 		var who_lbl := Label.new()
 		var play_peer: int = int(play["peer"])
-		who_lbl.text = "YOU PLAYED" if play_peer == _my_peer() else "OPP PLAYED"
+		who_lbl.text = "You" if play_peer == _my_peer() else RookNet.player_name(play_peer)
+		who_lbl.add_theme_color_override("font_color", HubUI.MUTED)
 		who_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		who_lbl.add_theme_font_size_override("font_size", 30)
 		slot_box.add_child(who_lbl)
@@ -225,13 +347,17 @@ func _build_rook_card(c: Dictionary, card_size: Vector2, enabled: bool, has_hidd
 	
 	var header := ColorRect.new()
 	header.color = base_col
-	header.size = Vector2(card_size.x, 44)
+	# Anchored to the full width: the button can end up wider than card_size
+	# (e.g. in the trick area), and a fixed size left the band short.
+	header.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	header.offset_bottom = 44
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(header)
 	
 	var suit_lbl := Label.new()
 	suit_lbl.text = suit
-	suit_lbl.size = Vector2(card_size.x, 44)
+	suit_lbl.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	suit_lbl.offset_bottom = 44
 	suit_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	suit_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	suit_lbl.add_theme_font_size_override("font_size", 22 if card_size.x < 160 else 25)
@@ -241,8 +367,9 @@ func _build_rook_card(c: Dictionary, card_size: Vector2, enabled: bool, has_hidd
 	
 	var rank_lbl := Label.new()
 	rank_lbl.text = str(rank)
-	rank_lbl.position = Vector2(0, 44)
-	rank_lbl.size = Vector2(card_size.x, card_size.y - 90)
+	rank_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rank_lbl.offset_top = 44
+	rank_lbl.offset_bottom = -46
 	rank_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rank_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	rank_lbl.add_theme_font_size_override("font_size", 64 if card_size.x < 160 else 78)
@@ -251,8 +378,11 @@ func _build_rook_card(c: Dictionary, card_size: Vector2, enabled: bool, has_hidd
 	btn.add_child(rank_lbl)
 	
 	var footer_lbl := Label.new()
-	footer_lbl.position = Vector2(6, card_size.y - 46)
-	footer_lbl.size = Vector2(card_size.x - 12, 38)
+	footer_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	footer_lbl.offset_left = 6
+	footer_lbl.offset_right = -6
+	footer_lbl.offset_top = -46
+	footer_lbl.offset_bottom = -8
 	footer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	footer_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	footer_lbl.add_theme_font_size_override("font_size", 22)
@@ -276,9 +406,11 @@ func _render_phase_controls(me: int) -> void:
 		child.queue_free()
 	
 	var is_my_turn: bool = (RookGame.turn_peer == me)
+	var them: String = RookNet.player_name(1 - me)
+	status_label.add_theme_color_override("font_color", HubUI.ACCENT if _active_peer() == me else HubUI.INK)
 	match RookGame.current_phase:
 		RookGame.Phase.BIDDING:
-			status_label.text = "Your Bid (50-100)" if is_my_turn else "Waiting for opponent's bid..."
+			status_label.text = "Your bid (50-100)" if is_my_turn else "Waiting for %s's bid..." % them
 			if is_my_turn:
 				var min_valid: int = max(50, RookGame.high_bid + 5)
 				if min_valid <= 100:
@@ -302,7 +434,7 @@ func _render_phase_controls(me: int) -> void:
 					
 					action_panel.add_child(step_row)
 					
-					var bid_btn := _make_action_button("Place Bid: %d" % pending_bid)
+					var bid_btn := _make_action_button("Bid %d" % pending_bid, true)
 					bid_btn.pressed.connect(_on_bid_pressed.bind(pending_bid))
 					action_panel.add_child(bid_btn)
 				
@@ -313,57 +445,62 @@ func _render_phase_controls(me: int) -> void:
 		
 		RookGame.Phase.NEST_EXCHANGE:
 			if RookGame.high_bidder == me:
-				status_label.text = "Tap 4 cards to put in Nest (%d/4)" % selected_nest_ids.size()
-				var confirm_btn := _make_action_button("Confirm 4 Nest Discards")
+				status_label.text = "Tap 4 cards to put in the nest (%d/4)" % selected_nest_ids.size()
+				var confirm_btn := _make_action_button("Put these 4 in the nest", true)
 				confirm_btn.disabled = (selected_nest_ids.size() != 4)
 				confirm_btn.pressed.connect(_on_confirm_nest_pressed)
 				action_panel.add_child(confirm_btn)
 			else:
-				status_label.text = "Opponent is exchanging with the Nest..."
+				status_label.text = "%s is swapping cards with the nest..." % them
 		
 		RookGame.Phase.TRUMP_SELECT:
 			if RookGame.high_bidder == me:
-				status_label.text = "Choose Trump Color:"
+				status_label.text = "Choose the trump colour:"
 				for s in RookGame.SUITS:
-					var s_btn := _make_action_button(s)
-					s_btn.modulate = _suit_color(s).lightened(0.25)
+					var s_btn := _make_action_button(s.capitalize())
+					_style_button(s_btn, _suit_color(s), Color.WHITE)
 					s_btn.pressed.connect(_on_trump_pressed.bind(s))
 					action_panel.add_child(s_btn)
 			else:
-				status_label.text = "Opponent is choosing Trump..."
+				status_label.text = "%s is choosing trump..." % them
 		
 		RookGame.Phase.PLAYING:
-			status_label.text = "Your Turn (Tap Hand or Battery)" if is_my_turn else "Opponent's Turn..."
+			status_label.text = "Your turn: tap a card in your hand or battery" if is_my_turn else "%s's turn..." % them
 		
 		RookGame.Phase.ROUND_OVER:
 			var s: Dictionary = RookGame.last_round_summary
 			if not s.is_empty():
 				var bidder_is_me: bool = (int(s["bidder"]) == me)
-				var bidder_name: String = "You" if bidder_is_me else "Opponent"
+				var bidder_name: String = "You" if bidder_is_me else them
 				var bid_val: int = int(s["bid"])
 				var my_pts: int = int(s["round_pts"][me])
 				var opp_pts: int = int(s["round_pts"][1 - me])
 				var made: bool = bool(s["made"])
 				
-				var outcome_line := "%s MADE the %d bid!" % [bidder_name, bid_val] if made else "%s SET! Opponent scores 2x!" % bidder_name
-				status_label.text = "%s\nRound Pts — You: %d | Opp: %d" % [outcome_line, my_pts, opp_pts]
+				var other_name: String = them if bidder_is_me else "you"
+				var outcome_line := "%s made the %d bid!" % [bidder_name, bid_val] if made else "%s went set! Double points for %s." % [bidder_name, other_name]
+				status_label.text = "%s\nThis round: you %d, %s %d" % [outcome_line, my_pts, them, opp_pts]
 			else:
 				status_label.text = "Round Complete!"
 			
 			if RookGame.is_host:
-				var next_btn := _make_action_button("Deal Next Round")
+				var next_btn := _make_action_button("Deal next round", true)
 				next_btn.pressed.connect(_on_next_round_pressed)
 				action_panel.add_child(next_btn)
+			else:
+				var wait := HubUI.label("Waiting for %s to deal..." % them, 32, HubUI.MUTED)
+				wait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				action_panel.add_child(wait)
 		
 		RookGame.Phase.GAME_OVER:
 			var won: bool = RookGame.scores[me] >= RookGame.scores[1 - me]
-			status_label.text = "YOU WIN THE MATCH!" if won else "OPPONENT WINS!"
-			var rematch_btn := _make_action_button("Play Again (Rematch)")
+			status_label.text = "You win the match!" if won else "%s wins the match" % them
+			var rematch_btn := _make_action_button("Play again", true)
 			rematch_btn.pressed.connect(_on_rematch_pressed)
 			action_panel.add_child(rematch_btn)
 		
 		_:
-			status_label.text = "Waiting for Host deal..."
+			status_label.text = "Waiting for %s to deal..." % RookNet.player_name(0)
 
 func _on_bid_pressed(amount: int) -> void:
 	RookGame.submit_bid(_my_peer(), amount)
@@ -400,15 +537,31 @@ func _make_step_button(label_text: String, is_enabled: bool) -> Button:
 	btn.disabled = not is_enabled
 	btn.add_theme_font_size_override("font_size", 36)
 	btn.text = label_text
+	_style_button(btn, HubUI.BG.lightened(0.06), HubUI.INK)
 	return btn
 
-func _make_action_button(label_text: String) -> Button:
+func _make_action_button(label_text: String, primary: bool = false) -> Button:
 	var btn := Button.new()
 	btn.custom_minimum_size = Vector2(560, 96)
 	btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	btn.add_theme_font_size_override("font_size", 38)
 	btn.text = label_text
+	if primary:
+		_style_button(btn, HubUI.ACCENT, Color("#1a1306"))
+	else:
+		_style_button(btn, HubUI.BG.lightened(0.06), HubUI.INK)
 	return btn
+
+## Hub look for a button: rounded, flat colour, darker when pressed or disabled.
+func _style_button(btn: Button, base: Color, ink: Color) -> void:
+	btn.add_theme_stylebox_override("normal", HubUI._box(base, 22))
+	btn.add_theme_stylebox_override("hover", HubUI._box(base.lightened(0.08), 22))
+	btn.add_theme_stylebox_override("pressed", HubUI._box(base.darkened(0.15), 22))
+	btn.add_theme_stylebox_override("disabled", HubUI._box(base.darkened(0.35), 22))
+	btn.add_theme_stylebox_override("focus", HubUI._box(Color(0, 0, 0, 0), 22))
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		btn.add_theme_color_override(k, ink)
+	btn.add_theme_color_override("font_disabled_color", ink.darkened(0.45) if ink != HubUI.INK else HubUI.MUTED)
 
 func _toggle_nest_card(card_id: String) -> void:
 	if card_id in selected_nest_ids:

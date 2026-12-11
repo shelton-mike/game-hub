@@ -48,7 +48,7 @@ func _run() -> void:
 		RookNet.join_game(code)
 	say("match_ready=%s" % await wait_until(func(): return ready[0], 20))
 	var dealt: bool = await wait_until(func(): return RookGame.current_phase == RookGame.Phase.BIDDING and RookGame.hands[me].size() == 10, 10)
-	say("dealt=%s my_hand=%d nest=%d is_host=%s" % [dealt, RookGame.hands[me].size(), RookGame.nest.size(), RookNet.is_host])
+	say("dealt=%s my_hand=%d nest=%d is_host=%s names=%s" % [dealt, RookGame.hands[me].size(), RookGame.nest.size(), RookNet.is_host, RookNet.names])
 
 	var t := 0.0
 	var plays := 0
