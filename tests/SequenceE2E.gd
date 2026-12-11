@@ -66,6 +66,8 @@ func _run() -> void:
 		t += 0.2
 	# Let the last sync arrive.
 	await get_tree().create_timer(2.5).timeout
+	say("panels: %s | %s | status: %s" % [board.player_panels[board.local_player_id].name.text,
+		board.player_panels[3 - board.local_player_id].name.text, board.status_label.text])
 	say("FINAL moves=%d turn=%d scores=%s chips_on_board=%d board=%s" % [moves, board.current_turn,
 		SeqGame.scores, _count_chips(), _fingerprint()])
 	if role == "host":

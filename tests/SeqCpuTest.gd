@@ -25,13 +25,14 @@ func _ready() -> void:
 		# Same as SeqNet.start_vs_computer(), but the board opens inside this test scene.
 		SeqNet._reset(true)
 		g.vs_bot = true
+		SeqNet.names = {1: "You", 2: "Computer"}
 		g.start_new_game()
 		var board: Node = load(SeqNet.TABLE_SCENE).instantiate()
 		add_child(board)
 		await get_tree().process_frame
 		if n == 0:
 			check("no reconnect cover", not board.reconnect_overlay.visible)
-			check("score label", board.score_label.text.begins_with("You:"))
+			check("player panels say You and Computer", board.player_panels[1].name.text == "You" and board.player_panels[2].name.text == "Computer")
 		var turns := 0
 		var t := 0.0
 		while g.match_active and t < 120.0 and turns < 300:

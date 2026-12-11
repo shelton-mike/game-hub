@@ -14,6 +14,7 @@ extends Control
 const HAND_CARD_SIZE := Vector2(76, 95)
 
 var show_all_btn: Button
+var player_panels := {}   # player id -> {style, name, sub}
 var game_over_overlay: PanelContainer
 var winner_label: Label
 
@@ -65,45 +66,77 @@ func _ready() -> void:
 		SeqNet.request_sync()
 
 func _setup_extra_controls() -> void:
-	# 1. Enlarge TopBar labels and "Show All" toggle button
+	# 1. Header: a slim row with Leave and Show all, then one panel per player
+	#    (chip colour, name, sequences) with the player to move highlighted.
+	var bg := ColorRect.new()
+	bg.color = HubUI.BG
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	move_child(bg, 0)
+	var vbox: VBoxContainer = $MarginContainer/VBoxContainer
+	vbox.add_theme_constant_override("separation", 10)
 	var top_bar: HBoxContainer = $MarginContainer/VBoxContainer/TopBar
-	turn_label.add_theme_font_size_override("font_size", 28)
-	score_label.add_theme_font_size_override("font_size", 28)
+	turn_label.visible = false
+	score_label.visible = false
+	top_bar.add_theme_constant_override("separation", 12)
 
-	show_all_btn = Button.new()
-	show_all_btn.text = "Show All"
-	show_all_btn.toggle_mode = true
-	show_all_btn.custom_minimum_size = Vector2(200, 76)
-	show_all_btn.add_theme_font_size_override("font_size", 30)
-	show_all_btn.toggled.connect(_on_show_all_toggled)
-	top_bar.add_child(show_all_btn)
-	top_bar.move_child(show_all_btn, 1)
-
-	var leave := Button.new()
-	leave.text = "‹ Leave"
-	leave.custom_minimum_size = Vector2(150, 76)
-	leave.add_theme_font_size_override("font_size", 28)
+	var leave := HubUI.button("‹ Leave", false, 64)
+	leave.custom_minimum_size.x = 150
 	leave.pressed.connect(_on_leave_pressed)
 	top_bar.add_child(leave)
-	top_bar.move_child(leave, 0)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top_bar.add_child(spacer)
+	show_all_btn = HubUI.button("Show all moves", false, 64)
+	show_all_btn.custom_minimum_size.x = 250
+	show_all_btn.toggle_mode = true
+	show_all_btn.add_theme_font_size_override("font_size", 26)
+	show_all_btn.add_theme_stylebox_override("pressed", HubUI._box(HubUI.ACCENT))
+	show_all_btn.add_theme_stylebox_override("hover_pressed", HubUI._box(HubUI.ACCENT.lightened(0.08)))
+	for k in ["font_pressed_color", "font_hover_pressed_color"]:
+		show_all_btn.add_theme_color_override(k, Color("#1a1306"))
+	show_all_btn.toggled.connect(_on_show_all_toggled)
+	top_bar.add_child(show_all_btn)
 
+	var players := HBoxContainer.new()
+	players.add_theme_constant_override("separation", 12)
+	vbox.add_child(players)
+	vbox.move_child(players, top_bar.get_index() + 1)
+	# This phone's player on the left.
+	for id in [local_player_id, 3 - local_player_id]:
+		players.add_child(_player_panel(id))
 	# 2. Enlarge StatusLabel and Swap Dead Card button
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	status_label.add_theme_font_size_override("font_size", 28)
+	status_label.add_theme_font_size_override("font_size", 26)
+	status_label.add_theme_color_override("font_color", HubUI.INK)
 
-	swap_btn.custom_minimum_size = Vector2(560, 100)
-	swap_btn.add_theme_font_size_override("font_size", 32)
+	swap_btn.custom_minimum_size = Vector2(560, 92)
+	swap_btn.add_theme_font_size_override("font_size", 30)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		swap_btn.add_theme_stylebox_override(st, HubUI._box(HubUI.ACCENT if st != "pressed" else HubUI.ACCENT.darkened(0.15)))
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		swap_btn.add_theme_color_override(k, Color("#1a1306"))
 
 	# 3. Enlarge ReconnectOverlay controls to match
 	reconnect_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	reconnect_label.add_theme_font_size_override("font_size", 32)
-	leave_btn.custom_minimum_size = Vector2(460, 100)
+	reconnect_label.add_theme_color_override("font_color", HubUI.INK)
+	var rs := StyleBoxFlat.new()
+	rs.bg_color = Color(HubUI.BG, 0.92)
+	reconnect_overlay.add_theme_stylebox_override("panel", rs)
+	leave_btn.custom_minimum_size = Vector2(460, 96)
 	leave_btn.add_theme_font_size_override("font_size", 30)
+	for st in ["normal", "hover", "pressed", "focus"]:
+		leave_btn.add_theme_stylebox_override(st, HubUI._box(HubUI.PANEL.lightened(0.08 if st == "hover" else 0.0)))
+	leave_btn.add_theme_color_override("font_color", HubUI.INK)
 
 	# 4. Enlarge Game-Over & Rematch Overlay controls
 	game_over_overlay = PanelContainer.new()
 	game_over_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
 	game_over_overlay.visible = false
+	var shade := StyleBoxFlat.new()
+	shade.bg_color = Color(HubUI.BG, 0.9)
+	game_over_overlay.add_theme_stylebox_override("panel", shade)
 	add_child(game_over_overlay)
 
 	var center := CenterContainer.new()
@@ -112,27 +145,83 @@ func _setup_extra_controls() -> void:
 
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(560, 0)
-	box.add_theme_constant_override("separation", 32)
+	box.add_theme_constant_override("separation", 24)
 	center.add_child(box)
 
 	winner_label = Label.new()
 	winner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	winner_label.add_theme_font_size_override("font_size", 52)
+	winner_label.add_theme_font_size_override("font_size", 56)
+	winner_label.add_theme_color_override("font_color", HubUI.ACCENT)
+	winner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	box.add_child(winner_label)
 
-	var rematch_btn := Button.new()
-	rematch_btn.text = "Play Again / Rematch"
-	rematch_btn.custom_minimum_size = Vector2(560, 120)
-	rematch_btn.add_theme_font_size_override("font_size", 34)
+	var rematch_btn := HubUI.button("Play again", true, 100)
 	rematch_btn.pressed.connect(_on_rematch_pressed)
 	box.add_child(rematch_btn)
 
-	var exit_btn := Button.new()
-	exit_btn.text = "Back to Games"
-	exit_btn.custom_minimum_size = Vector2(560, 110)
-	exit_btn.add_theme_font_size_override("font_size", 32)
+	var exit_btn := HubUI.button("Back to games", false, 92)
 	exit_btn.pressed.connect(_on_leave_pressed)
 	box.add_child(exit_btn)
+
+## A player's panel: their chip, name and sequence count.
+func _player_panel(id: int) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.size_flags_stretch_ratio = 1.0
+	var st := StyleBoxFlat.new()
+	st.bg_color = HubUI.PANEL
+	st.set_corner_radius_all(18)
+	st.set_border_width_all(3)
+	st.border_color = HubUI.PANEL
+	st.content_margin_left = 14
+	st.content_margin_right = 14
+	st.content_margin_top = 10
+	st.content_margin_bottom = 10
+	p.add_theme_stylebox_override("panel", st)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	p.add_child(row)
+	var chip := TextureRect.new()
+	chip.texture = SeqAssets.textures["CHIP_%d" % id]
+	chip.custom_minimum_size = Vector2(48, 48)
+	chip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	chip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(chip)
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 0)
+	row.add_child(col)
+	var nm := HubUI.label("", 26, HubUI.INK)
+	nm.autowrap_mode = TextServer.AUTOWRAP_OFF
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nm.clip_text = true
+	nm.custom_minimum_size.x = 60
+	col.add_child(nm)
+	var sub := HubUI.label("", 21, HubUI.MUTED)
+	sub.autowrap_mode = TextServer.AUTOWRAP_OFF
+	col.add_child(sub)
+	player_panels[id] = {"style": st, "name": nm, "sub": sub}
+	_update_player_panels()
+	return p
+
+func _update_player_panels() -> void:
+	for id in player_panels:
+		var pp: Dictionary = player_panels[id]
+		var me: bool = id == local_player_id
+		var who: String = SeqNet.player_name(id)
+		pp.name.text = ("%s (you)" % who) if me and not SeqGame.vs_bot else ("You" if me else who)
+		var seqs: int = int(SeqGame.scores.get(id, 0))
+		var line := "%d of 2 sequences" % seqs
+		var active: bool = SeqGame.match_active and current_turn == id and not latest_chips.is_empty()
+		if active:
+			line = "Your turn" if me else ("Thinking..." if SeqGame.vs_bot else "Their turn")
+			line += "  ·  %d of 2" % seqs
+		if seqs >= 2:
+			line = "Winner!"   # one move can finish two sequences at once
+		pp.sub.text = line
+		pp.sub.add_theme_color_override("font_color", HubUI.ACCENT if active or seqs >= 2 else HubUI.MUTED)
+		pp.style.border_color = HubUI.ACCENT if active else HubUI.PANEL
 
 func _build_board_cells() -> void:
 	for child in board_grid.get_children():
@@ -169,17 +258,13 @@ func _on_board_updated(grid_state: Array, scores: Dictionary, turn: int) -> void
 	game_over_overlay.visible = false
 
 	var is_my_turn := (current_turn == local_player_id)
-	var them := "COMPUTER" if SeqGame.vs_bot else "OPPONENT"
-	turn_label.text = "YOUR TURN" if is_my_turn else them
-	if SeqGame.vs_bot:
-		score_label.text = "You: %d | CPU: %d" % [scores[1], scores[2]]
-	else:
-		score_label.text = "P1: %d | P2: %d" % [scores[1], scores[2]]
+	var them := SeqNet.player_name(3 - local_player_id)
+	_update_player_panels()
 
 	if is_my_turn:
-		status_label.text = "Tap a card in hand, then tap a green space."
+		status_label.text = "Your turn: tap a card, then a green space."
 	else:
-		status_label.text = "The computer is thinking..." if SeqGame.vs_bot else "Waiting for opponent..."
+		status_label.text = ("%s is thinking..." % them) if SeqGame.vs_bot else ("Waiting for %s..." % them)
 
 	_refresh_board_visuals()
 
@@ -198,12 +283,13 @@ func _on_move_rejected(player_id: int, reason: String) -> void:
 		status_label.text = reason
 
 func _on_game_over(winner_id: int) -> void:
-	turn_label.text = "GAME OVER"
-	winner_label.text = "YOU WIN!" if winner_id == local_player_id else ("COMPUTER WINS!" if SeqGame.vs_bot else "OPPONENT WINS!")
+	_update_player_panels()
+	winner_label.text = "You win!" if winner_id == local_player_id else "%s wins" % SeqNet.player_name(winner_id)
+	status_label.text = "Game over"
 	game_over_overlay.visible = true
 
 func _on_rematch_pressed() -> void:
-	winner_label.text = "Starting Rematch..."
+	winner_label.text = "Starting a new game..."
 	SeqNet.request_rematch()
 
 func _on_network_status_changed(status_text: String, connected: bool) -> void:

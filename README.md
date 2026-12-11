@@ -91,13 +91,13 @@ Add `--server=192.168.0.103` (or any address) to both to test against a server o
 
 ## Sequence notes
 
-- **Play the computer:** you are player 1 (red goes first) and the computer is player 2. `games/sequence/SeqBot.gd` scores every legal move by how much it builds its own lines of five and blocks yours, and only spends a jack when it's worth it. If a card has no open space, it swaps the card first, as the rules allow.
+- **Play the computer:** you are player 1 (blue, goes first) and the computer is player 2 (red). `games/sequence/SeqBot.gd` scores every legal move by how much it builds its own lines of five and blocks yours, and only spends a jack when it's worth it. If a card has no open space, it swaps the card first, as the rules allow.
 - `tests/SeqCpuTest.tscn` plays games against the computer on the real board (`-- --games=N`, and `--random` to make player 1 play any legal move). In testing the computer beat random play 10 out of 10, and beat its own strategy playing as player 1 in 7 of 10 games.
 - Fixed a Godot 4.7 error in the win vibration (`FeedbackManager.gd`) that stopped the win celebration.
 
 - Hand cards are 76×95 (were 54×84, which drew at about 54×68 because the card art is 4:5), so they show about 40% larger. Change `HAND_CARD_SIZE` in `games/sequence/BoardUI.gd` to adjust.
 - The guest phone keeps the latest board in `SeqGame`, and asks the host for it (`REQUEST_SYNC`) when its board screen opens, so the first deal can't be missed.
-- The board has a **‹ Leave** button in its top bar.
+- The top of the board has **‹ Leave** and **Show all moves**, then a panel for each player with their chip colour, name and sequences. Your panel is on the left, and the player whose turn it is gets a gold outline. Messages use names too ("Waiting for Sam..."), as do the win screen and the reconnect message. Names come from the players' accounts. Against the computer, the panels say You and Computer.
 
 ## Rook notes
 

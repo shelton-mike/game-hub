@@ -15,6 +15,14 @@ var nearby: Object = null
 var is_host := false
 var is_connected := false
 var match_in_progress := false
+var names := {1: "", 2: ""}   # player 1 (host, blue) and player 2 (guest, red)
+
+## The name to show for a player on this phone.
+func player_name(id: int) -> String:
+	var n: String = names.get(id, "")
+	if n == "":
+		n = "Player %d" % id
+	return n
 
 func _ready() -> void:
 	nearby = Online
@@ -79,11 +87,13 @@ func start_single_phone() -> void:
 func start_vs_computer() -> void:
 	_reset(true)
 	SeqGame.vs_bot = true
+	names = {1: Online.username() if Online.username() != "" else "You", 2: "Computer"}
 	SeqGame.start_new_game()
 	get_tree().change_scene_to_file(TABLE_SCENE)
 
 func _reset(host: bool) -> void:
 	SeqGame.vs_bot = false
+	names = {1: Online.username(), 2: ""} if host else {1: "", 2: Online.username()}
 	is_host = host
 	is_connected = false
 	match_in_progress = false
@@ -128,9 +138,13 @@ func cancel_or_leave() -> void:
 		nearby.stopAll()
 	emit_signal("connection_status_changed", "Disconnected.", false)
 
-func _on_peer_connected(_endpoint_id: String, _status: String) -> void:
+func _on_peer_connected(_endpoint_id: String, peer_name: String) -> void:
 	# Quick match decides the host only once the match is found.
 	is_host = Online.is_host
+	if is_host:
+		names = {1: Online.username(), 2: peer_name}
+	else:
+		names = {1: peer_name, 2: Online.username()}
 	is_connected = true
 	emit_signal("connection_status_changed", "Connected!", true)
 
@@ -152,9 +166,9 @@ func _on_peer_disconnected(_endpoint_id: String) -> void:
 	is_connected = false
 	if match_in_progress:
 		if is_host:
-			emit_signal("connection_status_changed", "Player 2 disconnected. Waiting to reconnect...", false)
+			emit_signal("connection_status_changed", "%s left. Waiting for them to come back..." % player_name(2), false)
 		else:
-			emit_signal("connection_status_changed", "Lost connection to Host. Waiting for them to come back...", false)
+			emit_signal("connection_status_changed", "Lost connection to %s. Waiting for them to come back..." % player_name(1), false)
 	else:
 		emit_signal("connection_status_changed", "Peer disconnected.", false)
 

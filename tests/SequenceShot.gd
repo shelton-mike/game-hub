@@ -4,6 +4,7 @@ extends Node
 func _ready() -> void:
 	SeqNet.is_host = true
 	SeqNet.is_connected = true   # hide the "reconnecting" cover for the picture
+	SeqNet.names = {1: "Alex", 2: "Samantha Longname"}
 	SeqGame.start_new_game()
 	var board: Node = load("res://games/sequence/GameBoard.tscn").instantiate()
 	add_child(board)
