@@ -6,7 +6,7 @@ Built with Godot 4.7, plus a [Nakama](https://heroiclabs.com/nakama/) game serve
 | Game | Status |
 |---|---|
 | Pass the Pigs | Online ✓, against the computer, or two players on one phone |
-| Rook Over the Top | Online ✓ (two phones only: hands are secret) |
+| Rook Over the Top | Online ✓, or one phone against the computer (hands are secret, so no shared-phone mode) |
 | Sequence | Online ✓, or one phone against the computer |
 | Cribbage | Online ✓, or one phone against the computer |
 
@@ -108,6 +108,15 @@ Add `--server=192.168.0.103` (or any address) to both to test against a server o
 - The top of the board has **‹ Leave** and **Show all moves**, then a panel for each player with their chip colour, name and sequences. Your panel is on the left, and the player whose turn it is gets a gold outline. Messages use names too ("Waiting for Sam..."), as do the win screen and the reconnect message. Names come from the players' accounts. Against the computer, the panels say You and Computer.
 
 ## Rook notes
+
+- **Play the computer** (`RookBot.gd`): the computer is player 2 and you deal first. It:
+  - bids up to a limit set by its high cards and longest suit;
+  - buries its 4 weakest non-trump, non-scoring cards in the nest;
+  - names its strongest suit as trump;
+  - leads its top side-suit cards;
+  - wins tricks as cheaply as it can, and spends a trump only when the trick has points;
+  - otherwise throws away its cheapest card.
+- `tests/RookCpuTest.tscn` plays whole matches against the computer on the real table. Add `-- --games=10` for a series, and `--random` for a random opponent. The computer won 10 of 10 matches against random play. With a window, it saves `rook_cpu.png`.
 
 - Rook's table was designed for a 1080×1920 screen while the hub uses 720×1280. The table switches the window to its own size while open and switches back when you leave, so its layout didn't need to change.
 - The top of the table has **‹ Leave** (the standalone game had none) and a strip showing the bid, the trump colour and the goal. Below that is a panel for each player with their name, score and status: "Your bid", "Bidding...", "Bid 70", "25 this round". Your panel is on the left, and the player whose move it is gets a gold outline. Messages, trick labels and the round summary use names instead of "Opponent". The background, buttons and centre panel match the hub's look.

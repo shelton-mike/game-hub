@@ -208,7 +208,10 @@ func _update_header() -> void:
 	for p in player_panels:
 		var pp: Dictionary = player_panels[p]
 		var mine: bool = p == me
-		pp.name.text = "%s (you)" % RookNet.player_name(p) if mine else RookNet.player_name(p)
+		if RookGame.vs_bot:
+			pp.name.text = "You" if mine else "Computer"
+		else:
+			pp.name.text = "%s (you)" % RookNet.player_name(p) if mine else RookNet.player_name(p)
 		pp.score.text = str(RookGame.scores[p])
 		var line := ""
 		if p == active:
@@ -216,7 +219,7 @@ func _update_header() -> void:
 				RookGame.Phase.BIDDING: line = "Your bid" if mine else "Bidding..."
 				RookGame.Phase.NEST_EXCHANGE: line = "Your nest" if mine else "Using the nest..."
 				RookGame.Phase.TRUMP_SELECT: line = "Pick trump" if mine else "Picking trump..."
-				_: line = "Your turn" if mine else "Their turn"
+				_: line = "Your turn" if mine else ("Thinking..." if RookGame.vs_bot else "Their turn")
 		elif RookGame.high_bidder == p and RookGame.current_phase != RookGame.Phase.BIDDING:
 			line = "Bid %d" % bid
 		elif RookGame.current_phase == RookGame.Phase.PLAYING or RookGame.current_phase == RookGame.Phase.ROUND_OVER:

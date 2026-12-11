@@ -30,7 +30,7 @@ func _ready() -> void:
 	Online.status_changed.connect(_guard_status)
 
 func _mine() -> bool:
-	return Online.game_id == GAME_ID
+	return Online.game_id == GAME_ID and not RookGame.vs_bot
 
 func _guard_peer_connected(id: String, status: String) -> void:
 	if _mine():
@@ -79,7 +79,16 @@ func quick_match() -> void:
 func start_single_phone() -> void:
 	emit_signal("connection_status_changed", "Rook needs two phones.", false)
 
+## One phone against the computer: you are player 1 and deal first.
+func start_vs_computer() -> void:
+	_reset(true)
+	RookGame.vs_bot = true
+	names = [Online.username() if Online.username() != "" else "You", "Computer"]
+	RookGame.start_new_match(true)
+	get_tree().change_scene_to_file(TABLE_SCENE)
+
 func _reset(host: bool) -> void:
+	RookGame.vs_bot = false
 	names = [Online.username(), ""] if host else ["", Online.username()]
 	is_host = host
 	RookGame.is_host = host
@@ -105,6 +114,10 @@ func request_rematch() -> void:
 func cancel_or_leave() -> void:
 	is_connected = false
 	match_in_progress = false
+	if RookGame.vs_bot:
+		RookGame.vs_bot = false
+		RookGame.current_phase = RookGame.Phase.LOBBY
+		return
 	if nearby:
 		nearby.stopAll()
 	emit_signal("connection_status_changed", "Disconnected.", false)

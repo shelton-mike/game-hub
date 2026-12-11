@@ -19,11 +19,12 @@ const LIST := [
 		"id": "rook",
 		"name": "Rook Over the Top",
 		"blurb": "Bid, name trump and take tricks.",
-		"players": "2 players",
+		"players": "2 players, or you vs the computer",
 		"color": Color("#e2b04a"),
 		"net": "RookNet",
 		"ready": true,
-		"single": false,   # hands are secret, so no one-phone mode
+		"single": false,   # hands are secret, so no shared-phone mode
+		"computer": true,
 	},
 	{
 		"id": "sequence",

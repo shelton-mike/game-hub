@@ -33,6 +33,14 @@ var trump_suit: String = ""
 var current_trick: Array = [] # [{"peer": 0, "card": Card, "source": "hand"|"battery", "slot": int}]
 var lead_suit: String = ""
 
+var vs_bot := false        # one phone against the computer (the computer is player 2)
+var bot_delay := 1.2       # seconds the computer "thinks" before each move
+var trick_pause := 2.5     # seconds a finished trick stays on the table
+var _bot_busy := false
+
+func _ready() -> void:
+	state_updated.connect(_bot_step)
+
 func start_new_match(host_flag: bool) -> void:
 	is_host = RookNet.is_host
 	scores = [0, 0]
@@ -209,7 +217,7 @@ func play_card(peer: int, source: String, index: int) -> void:
 	
 	if current_trick.size() == 2:
 		_broadcast_state()
-		await get_tree().create_timer(2.5).timeout
+		await get_tree().create_timer(trick_pause).timeout
 		_resolve_trick()
 	else:
 		turn_peer = 1 - peer
@@ -346,3 +354,36 @@ func apply_remote_state(data: Dictionary) -> void:
 	
 	last_round_summary = data.get("round_summary", {})
 	state_updated.emit()
+
+# ------------------------------------------------------------------ computer player
+
+## Is it the computer's move (player 1) right now?
+func _bot_to_move() -> bool:
+	match current_phase:
+		Phase.BIDDING:
+			return turn_peer == 1
+		Phase.NEST_EXCHANGE, Phase.TRUMP_SELECT:
+			return high_bidder == 1
+		Phase.PLAYING:
+			return turn_peer == 1 and current_trick.size() < 2
+	return false
+
+func _bot_step() -> void:
+	if not vs_bot or _bot_busy or not _bot_to_move():
+		return
+	_bot_busy = true
+	await get_tree().create_timer(bot_delay).timeout
+	_bot_busy = false
+	if not vs_bot or not _bot_to_move():
+		return
+	match current_phase:
+		Phase.BIDDING:
+			submit_bid(1, RookBot.choose_bid(1))
+		Phase.NEST_EXCHANGE:
+			discard_to_nest(1, RookBot.choose_nest_discards(1))
+		Phase.TRUMP_SELECT:
+			select_trump(1, RookBot.choose_trump(1))
+		Phase.PLAYING:
+			var pl: Dictionary = RookBot.choose_play(1)
+			if not pl.is_empty():
+				play_card(1, pl.source, pl.index)
