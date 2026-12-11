@@ -66,6 +66,14 @@ Add `--server=192.168.0.103` (or any address) to both to test against a server o
 
 ## Pass the Pigs notes
 
+- The table uses the hub's look:
+  - The top row has **‹ Leave** and **Scoring**.
+  - Each player has a panel with their name, score out of 100 and status ("Your turn", "Rolling...", "Hog call!", "Winner!"). Your panel is on the left, and the player who is rolling gets a gold outline.
+  - Below the panels are the turn pot and the two pigs, then **Roll the pigs** (gold) and **Bank 15** (the button shows the pot).
+  - The hog call window, the scoring sheet and the win screen match the same look.
+- Messages use names: "Sam is rolling...", "Sam banked 20 pts! Passing pigs to Alex.", "Sam wins". Online, the names come from the players' accounts. On one phone the players are "Player 1" and "Player 2", and against the computer they are You and Computer.
+- `tests/PigsShot.tscn` (with a window) saves pictures of the table, the hog call window and the win screen.
+
 - **Play the computer:** you are Player 1 and the computer is Player 2. The computer banks at about 20 points a turn. It takes more risk when it's behind or when you're close to 100, and less when it's ahead or near 100 itself (`bot_should_bank` in `games/pigs/GameManager.gd`).
 - The computer never makes hog calls. You can make them on its turn: it waits about 2.6 seconds before its first throw, and doesn't throw while the hog call window is open.
 - `tests/PigsCpuTest.tscn` plays a whole game against the computer on the real table, including one hog call. Run it headless, or with a window to save a picture.

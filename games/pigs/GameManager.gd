@@ -86,7 +86,9 @@ func _local() -> bool:
 func player_name(i: int) -> String:
 	if vs_bot:
 		return "You" if i == 0 else "The computer"
-	return "Player %d" % (i + 1)
+	if local_pass_and_play:
+		return "Player %d" % (i + 1)
+	return PigsNet.player_name(i)
 
 func get_local_player_index() -> int:
 	if vs_bot:
@@ -134,7 +136,7 @@ func start_new_match(single_phone: bool = false, vs_computer: bool = false) -> v
 	current_turn = 0
 	last_pig_1 = PigPos.SIDE_NO_DOT
 	last_pig_2 = PigPos.SIDE_NO_DOT
-	last_roll_title = "Your turn — Roll the pigs!" if vs_bot else "Player 1's turn — Roll the pigs!"
+	last_roll_title = "Your turn: roll the pigs!" if vs_bot else "%s rolls first!" % player_name(0)
 	last_roll_delta = 0
 	last_event_type = "NONE"
 	game_over = false
@@ -278,16 +280,16 @@ func _execute_roll() -> void:
 			scores[active_caller] += swing
 			scores[current_turn] = maxi(0, scores[current_turn] - swing)
 			last_roll_delta = swing
-			last_roll_title = "HOG CALL HIT! P%d +%d pts, P%d -%d pts!" % [
-				active_caller + 1, swing, current_turn + 1, swing
+			last_roll_title = "HOG CALL HIT! %s +%d, %s -%d" % [
+				player_name(active_caller), swing, player_name(current_turn), swing
 			]
 			last_event_type = "SCORE"
 		else:
 			scores[active_caller] = maxi(0, scores[active_caller] - swing)
 			turn_points += swing
 			last_roll_delta = swing
-			last_roll_title = "BAD HOG CALL! %s — P%d -%d pts, P%d +%d turn pts!" % [
-				format_combo_name(p1, p2), active_caller + 1, swing, current_turn + 1, swing
+			last_roll_title = "Bad hog call! %s. %s -%d, %s +%d to the pot" % [
+				format_combo_name(p1, p2), player_name(active_caller), swing, player_name(current_turn), swing
 			]
 			last_event_type = "SCORE"
 	else:

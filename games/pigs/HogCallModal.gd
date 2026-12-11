@@ -26,8 +26,8 @@ func _init() -> void:
 	visible = false
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.06, 0.08, 0.07, 0.96)
-	style.set_content_margin_all(28)
+	style.bg_color = HubUI.BG
+	style.set_content_margin_all(30)
 	add_theme_stylebox_override("panel", style)
 
 	var v := VBoxContainer.new()
@@ -35,16 +35,17 @@ func _init() -> void:
 	add_child(v)
 
 	var title := Label.new()
-	title.text = "SOOEE! CALL THE ROLL"
+	title.text = "SOOEE! Call the throw"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 30)
-	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.35))
+	title.add_theme_font_size_override("font_size", 40)
+	title.add_theme_color_override("font_color", HubUI.ACCENT)
 	v.add_child(title)
 
 	var preset_lbl := Label.new()
-	preset_lbl.text = "One-Tap Quick Calls:"
+	preset_lbl.text = "Quick calls"
 	preset_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	preset_lbl.add_theme_font_size_override("font_size", 19)
+	preset_lbl.add_theme_font_size_override("font_size", 22)
+	preset_lbl.add_theme_color_override("font_color", HubUI.MUTED)
 	v.add_child(preset_lbl)
 
 	var preset_row := HBoxContainer.new()
@@ -56,17 +57,18 @@ func _init() -> void:
 		pb.text = preset[0]
 		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pb.custom_minimum_size = Vector2(0, 72)
-		pb.add_theme_font_size_override("font_size", 18)
-		pb.modulate = Color(1.0, 0.90, 0.45)
+		pb.add_theme_font_size_override("font_size", 19)
+		_style(pb, Color("#5a3d18"), HubUI.ACCENT)
 		var p1_val: int = preset[1]
 		var p2_val: int = preset[2]
 		pb.pressed.connect(func(): _submit_call(p1_val, p2_val))
 		preset_row.add_child(pb)
 
 	var sub := Label.new()
-	sub.text = "Or build a custom combo (either pig can match):"
+	sub.text = "Or pick both pigs (in either order):"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 19)
+	sub.add_theme_font_size_override("font_size", 22)
+	sub.add_theme_color_override("font_color", HubUI.MUTED)
 	v.add_child(sub)
 
 	var cols := HBoxContainer.new()
@@ -81,7 +83,7 @@ func _init() -> void:
 	summary_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	summary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	summary_label.add_theme_font_size_override("font_size", 24)
-	summary_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.55))
+	summary_label.add_theme_color_override("font_color", HubUI.INK)
 	v.add_child(summary_label)
 
 	var btn_row := HBoxContainer.new()
@@ -89,7 +91,8 @@ func _init() -> void:
 	v.add_child(btn_row)
 
 	var cancel_btn := Button.new()
-	cancel_btn.text = "CANCEL"
+	cancel_btn.text = "Cancel"
+	_style(cancel_btn, HubUI.PANEL, HubUI.INK)
 	cancel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cancel_btn.custom_minimum_size = Vector2(0, 76)
 	cancel_btn.add_theme_font_size_override("font_size", 24)
@@ -97,7 +100,8 @@ func _init() -> void:
 	btn_row.add_child(cancel_btn)
 
 	var confirm_btn := Button.new()
-	confirm_btn.text = "CALL SOOEE!"
+	confirm_btn.text = "Call it!"
+	_style(confirm_btn, HubUI.ACCENT, Color("#1a1306"))
 	confirm_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	confirm_btn.custom_minimum_size = Vector2(0, 76)
 	confirm_btn.add_theme_font_size_override("font_size", 24)
@@ -122,6 +126,7 @@ func _build_column(parent: Control, header: String, is_pig_1: bool) -> Array[But
 	lbl.text = header
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.add_theme_font_size_override("font_size", 22)
+	lbl.add_theme_color_override("font_color", HubUI.MUTED)
 	col.add_child(lbl)
 
 	var btns: Array[Button] = []
@@ -145,8 +150,11 @@ func _build_column(parent: Control, header: String, is_pig_1: bool) -> Array[But
 func _refresh_selection() -> void:
 	for i in range(CHOICES.size()):
 		var pos_id: int = CHOICES[i][0]
-		p1_buttons[i].modulate = Color(0.55, 1.0, 0.65) if pos_id == selected_p1 else Color.WHITE
-		p2_buttons[i].modulate = Color(0.55, 1.0, 0.65) if pos_id == selected_p2 else Color.WHITE
+		for pair in [[p1_buttons[i], selected_p1], [p2_buttons[i], selected_p2]]:
+			if pos_id == pair[1]:
+				_style(pair[0], HubUI.ACCENT, Color("#1a1306"))
+			else:
+				_style(pair[0], HubUI.PANEL, HubUI.INK)
 
 	var base_pts := 0
 	if selected_p1 == selected_p2:
@@ -162,3 +170,11 @@ func _refresh_selection() -> void:
 func _submit_call(p1: int, p2: int) -> void:
 	visible = false
 	PigsGame.request_hog_call(p1, p2)
+
+## Hub look for a button.
+func _style(btn: Button, base: Color, ink: Color) -> void:
+	for st in ["normal", "hover", "pressed", "focus"]:
+		var b := HubUI._box(base.lightened(0.08) if st == "hover" else (base.darkened(0.15) if st == "pressed" else base))
+		btn.add_theme_stylebox_override(st, b)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		btn.add_theme_color_override(k, ink)

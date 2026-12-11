@@ -24,7 +24,7 @@ func _ready() -> void:
 	await get_tree().process_frame
 	check("table open", table != null and table.has_method("_refresh_ui"))
 	check("vs computer mode", g.vs_bot and not g.local_pass_and_play)
-	check("labels", table.p2_score_label.text.begins_with("COMPUTER"))
+	check("panels say You and Computer", table.player_panels[0].name.text == "You" and table.player_panels[1].name.text == "Computer")
 
 	var hog_tested := false
 	var bot_turns := 0
@@ -54,8 +54,7 @@ func _ready() -> void:
 	check("game finished (%d-%d, winner %s)" % [g.scores[0], g.scores[1], g.player_name(g.winner_index)], g.game_over)
 	check("computer took turns (%d)" % bot_turns, bot_turns > 2)
 	print("hog call tested: ", hog_tested)
-	for i in 60:
-		await get_tree().process_frame
+	await get_tree().create_timer(1.5).timeout   # let the last throw's animation finish
 	check("winner shown: " + table.winner_label.text.replace("\n", " / "), table.game_over_overlay.visible)
 	if DisplayServer.get_name() != "headless":
 		var path := OS.get_user_data_dir().path_join("pigs_cpu.png")
