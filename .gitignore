@@ -14,3 +14,6 @@
 *.keystore
 *.jks
 export_credentials.cfg
+
+# Build output folder (build PC)
+/build/
