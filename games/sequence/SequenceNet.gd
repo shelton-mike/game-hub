@@ -26,7 +26,7 @@ func _ready() -> void:
 	SeqGame.move_rejected.connect(_on_host_move_rejected)
 
 func _mine() -> bool:
-	return Online.game_id == GAME_ID
+	return Online.game_id == GAME_ID and not SeqGame.vs_bot
 
 func _guard_peer_connected(id: String, status: String) -> void:
 	if _mine():
@@ -75,7 +75,15 @@ func quick_match() -> void:
 func start_single_phone() -> void:
 	emit_signal("connection_status_changed", "Sequence needs two phones.", false)
 
+## One phone against the computer: you are player 1, the computer player 2.
+func start_vs_computer() -> void:
+	_reset(true)
+	SeqGame.vs_bot = true
+	SeqGame.start_new_game()
+	get_tree().change_scene_to_file(TABLE_SCENE)
+
 func _reset(host: bool) -> void:
+	SeqGame.vs_bot = false
 	is_host = host
 	is_connected = false
 	match_in_progress = false
@@ -112,6 +120,10 @@ func request_rematch() -> void:
 func cancel_or_leave() -> void:
 	is_connected = false
 	match_in_progress = false
+	if SeqGame.vs_bot:
+		SeqGame.vs_bot = false
+		SeqGame.match_active = false
+		return
 	if nearby:
 		nearby.stopAll()
 	emit_signal("connection_status_changed", "Disconnected.", false)

@@ -29,11 +29,12 @@ const LIST := [
 		"id": "sequence",
 		"name": "Sequence",
 		"blurb": "Play a card, claim a space, make five in a row.",
-		"players": "2 players",
+		"players": "2 players, or you vs the computer",
 		"color": Color("#5fb3e8"),
 		"net": "SeqNet",
 		"ready": true,
-		"single": false,   # hands are secret, so no one-phone mode
+		"single": false,   # hands are secret, so no shared-phone mode
+		"computer": true,
 	},
 	{
 		"id": "cribbage",

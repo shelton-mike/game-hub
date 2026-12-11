@@ -35,6 +35,12 @@ var scores := { 1: 0, 2: 0 }
 var current_turn := 1
 var match_active := false
 var dead_card_exchanged_this_turn := false
+var vs_bot := false          # one phone against the computer (the computer is player 2)
+var bot_delay := 1.1
+var _bot_busy := false
+
+func _ready() -> void:
+	board_updated.connect(func(_g, _s, _t): _bot_step())
 
 func start_new_game() -> void:
 	chips.clear()
@@ -240,3 +246,25 @@ func get_sync_payload_for_player_2() -> String:
 		"winner": winner
 	}
 	return JSON.stringify(data)
+
+## Skip a turn when a player has no legal move at all (only possible late in a
+## game once the deck has run out).
+func pass_turn(player_id: int) -> void:
+	if not match_active or player_id != current_turn:
+		return
+	dead_card_exchanged_this_turn = false
+	current_turn = 2 if player_id == 1 else 1
+	emit_signal("board_updated", chips, scores, current_turn)
+
+# ------------------------------------------------------------------ computer player
+
+func _bot_step() -> void:
+	if not vs_bot or not match_active or current_turn != 2 or _bot_busy:
+		return
+	_bot_busy = true
+	await get_tree().create_timer(bot_delay).timeout
+	_bot_busy = false
+	if not vs_bot or not match_active or current_turn != 2:
+		return
+	if not SeqBot.take_turn(2):
+		pass_turn(2)

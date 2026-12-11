@@ -7,7 +7,7 @@ Built with Godot 4.7, plus a [Nakama](https://heroiclabs.com/nakama/) game serve
 |---|---|
 | Pass the Pigs | Online ✓, against the computer, or two players on one phone |
 | Rook Over the Top | Online ✓ (two phones only: hands are secret) |
-| Sequence | Online ✓ (two phones only: hands are secret) |
+| Sequence | Online ✓, or one phone against the computer |
 | Cribbage | Online ✓, or one phone against the computer |
 
 ## How it fits together
@@ -90,6 +90,10 @@ Add `--server=192.168.0.103` (or any address) to both to test against a server o
 - **Play the computer** plays against `CribBot`, which picks discards by averaging every possible starter.
 
 ## Sequence notes
+
+- **Play the computer:** you are player 1 (red goes first) and the computer is player 2. `games/sequence/SeqBot.gd` scores every legal move by how much it builds its own lines of five and blocks yours, and only spends a jack when it's worth it. If a card has no open space, it swaps the card first, as the rules allow.
+- `tests/SeqCpuTest.tscn` plays games against the computer on the real board (`-- --games=N`, and `--random` to make player 1 play any legal move). In testing the computer beat random play 10 out of 10, and beat its own strategy playing as player 1 in 7 of 10 games.
+- Fixed a Godot 4.7 error in the win vibration (`FeedbackManager.gd`) that stopped the win celebration.
 
 - Hand cards are 76×95 (were 54×84, which drew at about 54×68 because the card art is 4:5), so they show about 40% larger. Change `HAND_CARD_SIZE` in `games/sequence/BoardUI.gd` to adjust.
 - The guest phone keeps the latest board in `SeqGame`, and asks the host for it (`REQUEST_SYNC`) when its board screen opens, so the first deal can't be missed.

@@ -97,10 +97,8 @@ func _trigger_double_pulse() -> void:
 func _trigger_victory_pattern() -> void:
 	if not haptics_enabled:
 		return
-	var durations: Array[int] = Array()
-	durations.append(80)
-	durations.append(80)
-	durations.append(180)
+	# Was `Array[int] = Array()`, which Godot 4.7 rejects (untyped into typed array).
+	var durations: Array[int] = [80, 80, 180]
 	for ms in durations:
 		Input.vibrate_handheld(ms)
 		await get_tree().create_timer(0.15).timeout

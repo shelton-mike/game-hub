@@ -54,7 +54,7 @@ func _ready() -> void:
 	leave_btn.pressed.connect(_on_leave_pressed)
 
 	swap_btn.visible = false
-	reconnect_overlay.visible = not SeqNet.is_connected
+	reconnect_overlay.visible = not SeqNet.is_connected and not SeqGame.vs_bot
 
 	# Show whatever state we already have. On the guest phone the deal can
 	# arrive before this screen opens; SeqNet keeps it in SeqGame for us.
@@ -169,13 +169,17 @@ func _on_board_updated(grid_state: Array, scores: Dictionary, turn: int) -> void
 	game_over_overlay.visible = false
 
 	var is_my_turn := (current_turn == local_player_id)
-	turn_label.text = "YOUR TURN" if is_my_turn else "OPPONENT"
-	score_label.text = "P1: %d | P2: %d" % [scores[1], scores[2]]
+	var them := "COMPUTER" if SeqGame.vs_bot else "OPPONENT"
+	turn_label.text = "YOUR TURN" if is_my_turn else them
+	if SeqGame.vs_bot:
+		score_label.text = "You: %d | CPU: %d" % [scores[1], scores[2]]
+	else:
+		score_label.text = "P1: %d | P2: %d" % [scores[1], scores[2]]
 
 	if is_my_turn:
 		status_label.text = "Tap a card in hand, then tap a green space."
 	else:
-		status_label.text = "Waiting for opponent..."
+		status_label.text = "The computer is thinking..." if SeqGame.vs_bot else "Waiting for opponent..."
 
 	_refresh_board_visuals()
 
@@ -195,7 +199,7 @@ func _on_move_rejected(player_id: int, reason: String) -> void:
 
 func _on_game_over(winner_id: int) -> void:
 	turn_label.text = "GAME OVER"
-	winner_label.text = "YOU WIN!" if winner_id == local_player_id else "OPPONENT WINS!"
+	winner_label.text = "YOU WIN!" if winner_id == local_player_id else ("COMPUTER WINS!" if SeqGame.vs_bot else "OPPONENT WINS!")
 	game_over_overlay.visible = true
 
 func _on_rematch_pressed() -> void:
@@ -203,6 +207,8 @@ func _on_rematch_pressed() -> void:
 	SeqNet.request_rematch()
 
 func _on_network_status_changed(status_text: String, connected: bool) -> void:
+	if SeqGame.vs_bot:
+		return
 	reconnect_overlay.visible = not connected
 	reconnect_label.text = status_text
 
